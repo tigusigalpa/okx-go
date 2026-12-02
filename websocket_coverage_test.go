@@ -509,6 +509,48 @@ func TestWSClientHeartbeatAcceptsPong(t *testing.T) {
 	require.Equal(t, int32(1), connections.Load(), "a pong must prevent a reconnect")
 }
 
+// An idle subscription whose server sends nothing must be pinged within the configured
+// interval plus one tick, so OKX never reaches its 30 s silence limit.
+func TestWSClientPingsAnIdleConnectionOnTheConfiguredInterval(t *testing.T) {
+	upgrader := websocket.Upgrader{}
+	pings := make(chan time.Time, 4)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		for {
+			_, message, err := conn.ReadMessage()
+			if err != nil {
+				return
+			}
+			if string(message) == "ping" {
+				_ = conn.WriteMessage(websocket.TextMessage, []byte("pong"))
+				select {
+				case pings <- time.Now():
+				default:
+				}
+			}
+		}
+	}))
+	defer server.Close()
+
+	interval := 200 * time.Millisecond
+	client := NewWSClient("", "", "", testWebSocketURL(server), WithWSPingInterval(interval))
+	defer client.Close()
+	started := time.Now()
+	require.NoError(t, client.Connect(context.Background()))
+	select {
+	case at := <-pings:
+		elapsed := at.Sub(started)
+		require.GreaterOrEqual(t, elapsed, interval)
+		require.Less(t, elapsed, interval+heartbeatTick(interval)+150*time.Millisecond)
+	case <-time.After(2 * time.Second):
+		t.Fatal("idle connection was not pinged")
+	}
+}
+
 func TestWSClientCloseInterruptsReconnectBackoff(t *testing.T) {
 	upgrader := websocket.Upgrader{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
