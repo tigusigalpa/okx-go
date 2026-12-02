@@ -2,7 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [v1.2.1] - 2026-12-02
+
+### Fixed
+- Quiet public channels (for example `funding-rate` or `liquidation-orders`) were closed by OKX with `close 4004: No data received in 30s`. The client pinged after 25 s of silence and checked only every 5 s, so the ping often left after OKX's 30 s limit. It now pings after 20 s of silence and checks every second (or every tenth of the interval, if shorter).
+
+### Added
+- `WithWSPingInterval` sets the silence before a ping, from just above zero up to 25 s; another value makes `Connect` and `Subscribe` return `ErrWSInvalidPingInterval`.
+
+## [v1.2.0] - 2026-10-02
 
 ### Changed
 - **Breaking external infrastructure change:** WebSocket JSON endpoints now use the default secure port (443). This is required before OKX retires port 8443 on 2026-10-31.
