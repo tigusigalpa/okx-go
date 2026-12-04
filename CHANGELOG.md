@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [v1.3.0] - 2026-12-04
+
+### Added
+- `Public.GetMarketDataHistory` and the models `MarketDataHistory`, `MarketDataHistoryGroup` and `MarketDataHistoryFile` for `GET /api/v5/public/market-data-history`, which lists OKX's downloadable trade, candlestick, funding-rate and order book history files.
+
 ## [v1.2.1] - 2026-12-02
 
 ### Fixed
