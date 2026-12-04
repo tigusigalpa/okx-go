@@ -340,7 +340,7 @@ for the exact Global, EEA, US, and Türkiye behavior.
 | Account            | 53      | [link](https://www.okx.com/docs-v5/en/#trading-account-rest-api)                |
 | Trade              | 32      | [link](https://www.okx.com/docs-v5/en/#order-book-trading-trade-rest-api)       |
 | Market Data        | 24      | [link](https://www.okx.com/docs-v5/en/#order-book-trading-market-data-rest-api) |
-| Public Data        | 24      | [link](https://www.okx.com/docs-v5/en/#public-data-rest-api)                    |
+| Public Data        | 25      | [link](https://www.okx.com/docs-v5/en/#public-data-rest-api)                    |
 | Asset              | 26      | [link](https://www.okx.com/docs-v5/en/#funding-account-rest-api)                |
 | Sub-account        | 8       | [link](https://www.okx.com/docs-v5/en/#sub-account-rest-api)                    |
 | Trading Bot        | 44      | [link](https://www.okx.com/docs-v5/en/#trading-bot-grid-trading-rest-api)       |

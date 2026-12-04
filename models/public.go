@@ -83,6 +83,35 @@ type FundingRateHistory struct {
 	RealizedRate string `json:"realizedRate"`
 }
 
+// MarketDataHistory is one reply of GET /api/v5/public/market-data-history.
+type MarketDataHistory struct {
+	DateAggrType string                   `json:"dateAggrType"`
+	Details      []MarketDataHistoryGroup `json:"details"`
+	TotalSizeMB  string                   `json:"totalSizeMB"`
+	TS           string                   `json:"ts"`
+}
+
+// MarketDataHistoryGroup lists the files of one instrument or family.
+type MarketDataHistoryGroup struct {
+	Ccy            string                  `json:"ccy"`
+	DateRangeStart string                  `json:"dateRangeStart"`
+	DateRangeEnd   string                  `json:"dateRangeEnd"`
+	GroupDetails   []MarketDataHistoryFile `json:"groupDetails"`
+	GroupSizeMB    string                  `json:"groupSizeMB"`
+	InstFamily     string                  `json:"instFamily"`
+	InstID         string                  `json:"instId"`
+	InstType       string                  `json:"instType"`
+}
+
+// MarketDataHistoryFile is one downloadable file. SizeMB is OKX's rounded
+// size, not a byte count.
+type MarketDataHistoryFile struct {
+	DateTS   string `json:"dateTs"`
+	Filename string `json:"filename"`
+	SizeMB   string `json:"sizeMB"`
+	URL      string `json:"url"`
+}
+
 // PriceLimit represents an OKX API request or response value.
 type PriceLimit struct {
 	BuyLmt   string `json:"buyLmt"`
