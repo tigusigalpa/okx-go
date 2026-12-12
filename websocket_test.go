@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -156,4 +157,30 @@ func TestWSClientOptions(t *testing.T) {
 	_, err := invalid.Subscribe(context.Background(), "tickers", map[string]interface{}{"instId": "BTC-USDT"})
 	assert.ErrorIs(t, err, ErrWSInvalidSubscriptionBuffer)
 	assert.NoError(t, invalid.Close())
+}
+
+// OKX closes a connection after 30 s without data (close 4004), so the latest possible
+// ping, one interval plus one heartbeat tick after the last message, must come well before it.
+func TestWSClientPingIntervalStaysInsideOKXIdleLimit(t *testing.T) {
+	client := NewWSClient("", "", "", WSPublicURL)
+	assert.Equal(t, 20*time.Second, client.pingInterval)
+	assert.Less(t, client.pingInterval+heartbeatTick(client.pingInterval), 25*time.Second)
+	assert.NoError(t, client.Close())
+
+	assert.Equal(t, time.Second, heartbeatTick(defaultWSPingInterval))
+	assert.Equal(t, 100*time.Millisecond, heartbeatTick(time.Second))
+	assert.Equal(t, time.Second, heartbeatTick(0))
+
+	custom := NewWSClient("", "", "", WSPublicURL, WithWSPingInterval(10*time.Second))
+	assert.Equal(t, 10*time.Second, custom.pingInterval)
+	assert.NoError(t, custom.configurationErr)
+	assert.NoError(t, custom.Close())
+
+	for _, interval := range []time.Duration{0, -time.Second, 25*time.Second + 1, 30 * time.Second} {
+		invalid := NewWSClient("", "", "", WSPublicURL, WithWSPingInterval(interval))
+		assert.ErrorIs(t, invalid.Connect(context.Background()), ErrWSInvalidPingInterval, interval)
+		_, err := invalid.Subscribe(context.Background(), "tickers", map[string]interface{}{"instId": "BTC-USDT"})
+		assert.ErrorIs(t, err, ErrWSInvalidPingInterval, interval)
+		assert.NoError(t, invalid.Close())
+	}
 }

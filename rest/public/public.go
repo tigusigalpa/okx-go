@@ -121,6 +121,35 @@ func (c *Client) GetFundingRateHistory(ctx context.Context, instID string, after
 	return result, nil
 }
 
+// GetMarketDataHistory lists OKX's downloadable historical market data files
+// (GET /api/v5/public/market-data-history). module selects the data set, for
+// example "1" trades, "2" candlesticks, "3" funding rates, "4" 400-level and
+// "5" 5000-level order books; dateAggrType is "daily" or "monthly"; begin and
+// end are inclusive Unix milliseconds. Pass instIDList for SPOT or
+// instFamilyList for SWAP, FUTURES and OPTION, as comma-separated lists. The
+// file URLs are returned as OKX sends them.
+func (c *Client) GetMarketDataHistory(ctx context.Context, module, instType, dateAggrType, begin, end string, instIDList *string, instFamilyList *string) ([]models.MarketDataHistory, error) {
+	params := map[string]string{
+		"module":       module,
+		"instType":     instType,
+		"dateAggrType": dateAggrType,
+		"begin":        begin,
+		"end":          end,
+	}
+	if instIDList != nil {
+		params["instIdList"] = *instIDList
+	}
+	if instFamilyList != nil {
+		params["instFamilyList"] = *instFamilyList
+	}
+
+	var result []models.MarketDataHistory
+	if err := c.doPublicFunc(ctx, http.MethodGet, "/api/v5/public/market-data-history", params, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // GetPriceLimit invokes the corresponding OKX API operation.
 func (c *Client) GetPriceLimit(ctx context.Context, instID string) ([]models.PriceLimit, error) {
 	params := map[string]string{
