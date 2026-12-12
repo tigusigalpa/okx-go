@@ -201,7 +201,9 @@ client implements JSON WebSocket messages only and does not decode SBE binary ma
 ### WebSocket lifecycle, errors, and backpressure
 
 `Connect` starts one activity-aware heartbeat. It sends a text `ping` only while the connection
-is idle and reconnects when no activity arrives before the pong timeout. A disconnect triggers
+is idle and reconnects when no activity arrives before the pong timeout. OKX closes a connection
+that receives nothing for 30 seconds, so the ping goes out after 20 seconds of silence (checked
+every second); `WithWSPingInterval` changes this within (0, 25s]. A disconnect triggers
 one reconnect loop with bounded exponential backoff; successful reconnections restore a confirmed
 login and active subscriptions. `Close` is idempotent and immediately interrupts a pending backoff.
 
@@ -338,7 +340,7 @@ for the exact Global, EEA, US, and Türkiye behavior.
 | Account            | 53      | [link](https://www.okx.com/docs-v5/en/#trading-account-rest-api)                |
 | Trade              | 32      | [link](https://www.okx.com/docs-v5/en/#order-book-trading-trade-rest-api)       |
 | Market Data        | 24      | [link](https://www.okx.com/docs-v5/en/#order-book-trading-market-data-rest-api) |
-| Public Data        | 24      | [link](https://www.okx.com/docs-v5/en/#public-data-rest-api)                    |
+| Public Data        | 25      | [link](https://www.okx.com/docs-v5/en/#public-data-rest-api)                    |
 | Asset              | 26      | [link](https://www.okx.com/docs-v5/en/#funding-account-rest-api)                |
 | Sub-account        | 8       | [link](https://www.okx.com/docs-v5/en/#sub-account-rest-api)                    |
 | Trading Bot        | 44      | [link](https://www.okx.com/docs-v5/en/#trading-bot-grid-trading-rest-api)       |

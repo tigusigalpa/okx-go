@@ -63,9 +63,13 @@ const (
 	// WSDemoUSBusinessURL is the United States demo WebSocket endpoint for business channels.
 	WSDemoUSBusinessURL = "wss://wsuspap.okx.com/ws/v5/business"
 
-	defaultWSSubscriptionBuffer   = 100
-	defaultWSEventBuffer          = 100
-	defaultWSPingInterval         = 25 * time.Second
+	defaultWSSubscriptionBuffer = 100
+	defaultWSEventBuffer        = 100
+	// OKX closes a connection that has received no data for 30 s (close 4004). The client
+	// pings after this much inbound silence, checked every second, so a pong arrives in time.
+	defaultWSPingInterval         = 20 * time.Second
+	maxWSPingInterval             = 25 * time.Second
+	maxWSHeartbeatTick            = time.Second
 	defaultWSPongTimeout          = 30 * time.Second
 	defaultWSWriteTimeout         = 10 * time.Second
 	defaultWSReadTimeout          = 60 * time.Second
@@ -77,6 +81,8 @@ const (
 var (
 	// ErrWSClientClosed is returned when an operation is attempted after Close.
 	ErrWSClientClosed = errors.New("okx: WebSocket client is closed")
+	// ErrWSInvalidPingInterval is returned for a ping interval outside (0, 25s].
+	ErrWSInvalidPingInterval = errors.New("okx: WebSocket ping interval must be positive and at most 25s")
 	// ErrWSInvalidSubscriptionBuffer is returned for a non-positive subscription buffer size.
 	ErrWSInvalidSubscriptionBuffer = errors.New("okx: WebSocket subscription buffer size must be positive")
 	// ErrWSLoginInProgress is returned when Login is already awaiting an OKX response.
@@ -313,6 +319,19 @@ func WithWSSubscriptionBuffer(size int) WSOption {
 			return
 		}
 		ws.subscriptionBuffer = size
+	}
+}
+
+// WithWSPingInterval sets how long the connection may stay silent before the client sends a
+// text ping. OKX disconnects after 30 s without data, so the interval must be at most 25 s;
+// another value makes Connect and Subscribe return ErrWSInvalidPingInterval.
+func WithWSPingInterval(interval time.Duration) WSOption {
+	return func(ws *WSClient) {
+		if interval <= 0 || interval > maxWSPingInterval {
+			ws.configurationErr = fmt.Errorf("%w: %s", ErrWSInvalidPingInterval, interval)
+			return
+		}
+		ws.pingInterval = interval
 	}
 }
 
@@ -636,11 +655,7 @@ func (ws *WSClient) readPump(conn *websocket.Conn) {
 }
 
 func (ws *WSClient) heartbeatPump() {
-	tickEvery := ws.pingInterval / 5
-	if tickEvery <= 0 || tickEvery > 5*time.Second {
-		tickEvery = 5 * time.Second
-	}
-	ticker := time.NewTicker(tickEvery)
+	ticker := time.NewTicker(heartbeatTick(ws.pingInterval))
 	defer ticker.Stop()
 
 	for {
@@ -651,6 +666,16 @@ func (ws *WSClient) heartbeatPump() {
 			ws.heartbeat(now)
 		}
 	}
+}
+
+// heartbeatTick bounds how late a ping can be: at most a tenth of the interval and one second,
+// so with the 20 s default a silent connection is pinged 20 to 21 s after its last message.
+func heartbeatTick(interval time.Duration) time.Duration {
+	tick := interval / 10
+	if tick <= 0 || tick > maxWSHeartbeatTick {
+		tick = maxWSHeartbeatTick
+	}
+	return tick
 }
 
 func (ws *WSClient) heartbeat(now time.Time) {

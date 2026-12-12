@@ -25,6 +25,9 @@ func TestAllEndpointsAcceptPopulatedOptionalArguments(t *testing.T) {
 	if _, err := client.GetFundingRateHistory(context.Background(), "value", &text, &text, &text); err != nil {
 		t.Fatalf("GetFundingRateHistory: %v", err)
 	}
+	if _, err := client.GetMarketDataHistory(context.Background(), "1", "SWAP", "daily", "1", "2", &text, &text); err != nil {
+		t.Fatalf("GetMarketDataHistory: %v", err)
+	}
 	if _, err := client.GetPriceLimit(context.Background(), "value"); err != nil {
 		t.Fatalf("GetPriceLimit: %v", err)
 	}
